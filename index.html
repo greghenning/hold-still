@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Hold Still</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, unhurried, almost meditative; nothing competes with the circle.
+   IDEA: a still pond at dusk; one smooth stone you rest a fingertip on.
+   PICTURE: the circle itself, large and soft-lit, breathing slowly while idle.
+   COLOUR and TYPE: mist ground, slate ink; green while holding, red when broken. Manrope, light weights, tabular digits.
+   LAYOUT: timer on top, circle centred, hint and best below; safe-area aware, one column at any width. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef1ef,#111614);--bg2:light-dark(#dfe5e2,#1a211f);
+  --ink:light-dark(#1f2a27,#e4ebe8);--muted:light-dark(#5d6b67,#93a19c);
+  --idle:light-dark(#c9d3cf,#2c3633);--idle-hi:light-dark(#f7faf9,#46524e);
+  --hold:light-dark(#4f9f78,#4fb385);--hold-hi:light-dark(#a9dcc1,#8fe0b6);
+  --broke:light-dark(#d4574e,#e0675d);--broke-hi:light-dark(#f2b0aa,#f39a91);
+  --star:light-dark(#b07a12,#f0c45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,var(--bg) 40%,var(--bg2) 100%) fixed,var(--bg);color:var(--ink);
+  font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;
+  touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  display:flex;flex-direction:column;align-items:center;
+  padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#timer{font-weight:300;font-size:clamp(40px,9vmin,72px);line-height:1.05;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;margin-top:clamp(4px,2vh,24px);white-space:nowrap;transition:color .25s}
+#timer.live{color:var(--hold)}
+#timer.dead{color:var(--broke)}
+</style>
+<div id="timer" aria-live="off">00.00 s</div>
+
+<style>
+#stage{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+#circle{--size:min(62vmin,420px);width:var(--size);height:var(--size);border-radius:50%;position:relative;
+  display:grid;place-items:center;cursor:pointer;touch-action:none;outline:none;
+  background:radial-gradient(circle at 35% 30%,var(--idle-hi) 0%,var(--idle) 62%);
+  box-shadow:0 30px 60px -20px rgb(0 0 0/.28),0 8px 18px -8px rgb(0 0 0/.18),inset 0 -14px 30px rgb(0 0 0/.08),inset 0 2px 0 rgb(255 255 255/.35);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),background .3s,box-shadow .3s}
+#circle::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px solid var(--idle);opacity:.0;
+  animation:breathe 5.5s ease-in-out infinite;pointer-events:none}
+@keyframes breathe{0%,100%{transform:scale(.96);opacity:0}50%{transform:scale(1.05);opacity:.7}}
+#circle:focus-visible{box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--hold)}
+#circle.holding{transform:scale(.96);background:radial-gradient(circle at 35% 30%,var(--hold-hi) 0%,var(--hold) 65%)}
+#circle.holding::before{animation:none;opacity:.5;border-color:var(--hold);transform:scale(1)}
+#circle.broken{background:radial-gradient(circle at 35% 30%,var(--broke-hi) 0%,var(--broke) 65%);animation:flash .6s ease-out}
+#circle.broken::before{animation:none;opacity:0}
+@keyframes flash{0%{transform:scale(1.04);filter:brightness(1.25)}100%{transform:scale(1);filter:none}}
+#centerText{font-weight:300;font-size:clamp(22px,8vmin,56px);line-height:1.05;text-align:center;
+  font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;color:var(--ink);opacity:.8}
+#circle.holding #centerText,#circle.broken #centerText{color:#fff;opacity:1;text-shadow:0 1px 8px rgb(0 0 0/.18)}
+#centerText small{display:block;font-size:.34em;font-weight:400;letter-spacing:.01em;opacity:.85;margin-top:.45em}
+</style>
+<div id="stage">
+  <div id="circle" role="button" tabindex="0" aria-label="Press and hold to play">
+    <div id="centerText">Hold<small>press &amp; stay still</small></div>
+  </div>
+</div>
+
+<style>
+#hint{font-size:clamp(15px,2.4vmin,17px);color:var(--muted);text-align:center;min-height:1.6em;max-width:34ch;margin:0 auto 6px;text-wrap:balance}
+#best{font-size:clamp(14px,2.2vmin,16px);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:center;min-height:1.6em;white-space:nowrap}
+#best .new{color:var(--star);margin-left:.6em;display:inline-block;animation:pop 1.6s ease-out}
+@keyframes pop{0%{transform:scale(.6);opacity:0}15%{transform:scale(1.15);opacity:1}30%{transform:scale(1)}100%{opacity:1}}
+</style>
+<div id="hint">Press and hold the circle. Don’t move.</div>
+<div id="best">Best: —</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Gameplay knobs
+  var MOVE_TOLERANCE_PX = 12;              // mouse / pen: lower = harder, higher = easier
+  var TOUCH_TOLERANCE_PX = 30;             // fingers: contact point wobbles as the pad flattens
+  var SETTLE_MS = 250;                     // first moments of a press: re-anchor instead of failing
+  var BEST_KEY = "holdStillBestTimeMs";    // change to reset saved records
+
+  var timerEl = document.getElementById("timer");
+  var circle = document.getElementById("circle");
+  var centerText = document.getElementById("centerText");
+  var hintEl = document.getElementById("hint");
+  var bestEl = document.getElementById("best");
+
+  // State
+  var holding = false;
+  var startTime = 0;
+  var rafId = 0;
+  var startX = 0;
+  var startY = 0;
+  var pointerId = null;                    // mouse / pen pointer being tracked
+  var touchId = null;                      // finger being tracked (Touch Events)
+  var tolerance = MOVE_TOLERANCE_PX;
+
+  function fmt(ms) {
+    var s = Math.max(0, ms) / 1000;
+    var str = s.toFixed(2);
+    if (s < 10) str = "0" + str;           // SS.ss
+    return str + " s";
+  }
+
+  function loadBest() {
+    try {
+      var v = parseFloat(localStorage.getItem(BEST_KEY));
+      return isFinite(v) && v > 0 ? v : 0;
+    } catch (e) { return 0; }
+  }
+
+  function saveBest(ms) {
+    try { localStorage.setItem(BEST_KEY, String(Math.round(ms))); } catch (e) { /* storage blocked: keep playing */ }
+  }
+
+  var best = loadBest();
+
+  function renderBest(isNew) {
+    bestEl.textContent = "Best: " + (best > 0 ? fmt(best) : "—");
+    if (isNew) {
+      var star = document.createElement("span");
+      star.className = "new";
+      star.textContent = "★ New best!";
+      bestEl.appendChild(star);
+    }
+  }
+
+  function tick() {
+    if (!holding) return;
+    timerEl.textContent = fmt(performance.now() - startTime);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startHold(x, y, isTouch) {
+    holding = true;
+    tolerance = isTouch ? TOUCH_TOLERANCE_PX : MOVE_TOLERANCE_PX;
+    startX = x;
+    startY = y;
+    startTime = performance.now();
+    circle.classList.remove("broken");
+    void circle.offsetWidth;               // restart flash animation next time
+    circle.classList.add("holding");
+    circle.setAttribute("aria-label", "Holding");
+    centerText.textContent = "";
+    timerEl.className = "live";
+    timerEl.textContent = fmt(0);
+    hintEl.textContent = "Breathe. Stay perfectly still…";
+    renderBest(false);
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stopHold(reason) {
+    if (!holding) return;
+    holding = false;
+    pointerId = null;
+    touchId = null;
+    cancelAnimationFrame(rafId);
+
+    var elapsed = performance.now() - startTime;
+    timerEl.textContent = fmt(elapsed);
+    timerEl.className = "dead";
+
+    circle.classList.remove("holding");
+    circle.classList.add("broken");
+    circle.setAttribute("aria-label", "Run over, " + fmt(elapsed) + ". Press and hold to play again");
+
+    centerText.textContent = fmt(elapsed);
+    var label = document.createElement("small");
+    label.textContent = reason === "moved" ? "you moved" : reason === "cancel" ? "cancelled" : "you let go";
+    centerText.appendChild(label);
+
+    var messages = {
+      moved: "You moved. Press again to try once more.",
+      released: "You let go. Press again to try once more.",
+      cancel: "The window lost focus, so the run was cancelled and not recorded."
+    };
+    hintEl.textContent = messages[reason] || messages.released;
+
+    var isNew = false;
+    if (reason !== "cancel" && elapsed > best) {
+      isNew = best > 0 || elapsed > 0;
+      best = elapsed;
+      saveBest(best);
+    }
+    renderBest(isNew);
+  }
+
+  // Shared movement check. While the press is still settling, follow the
+  // finger instead of failing, so the initial squish doesn't count as moving.
+  function checkMove(x, y) {
+    if (performance.now() - startTime < SETTLE_MS) { startX = x; startY = y; return; }
+    var dx = x - startX, dy = y - startY;
+    if (Math.sqrt(dx * dx + dy * dy) > tolerance) stopHold("moved");
+  }
+
+  function findTouch(list) {
+    for (var i = 0; i < list.length; i++) if (list[i].identifier === touchId) return list[i];
+    return null;
+  }
+
+  // --- Fingers: Touch Events. preventDefault on touchstart stops the browser
+  // from treating a long press as a menu / selection / scroll gesture, which
+  // would otherwise fire pointercancel and end the run early.
+  circle.addEventListener("touchstart", function (e) {
+    e.preventDefault();
+    if (holding) return;                   // ignore extra fingers
+    var t = e.changedTouches[0];
+    touchId = t.identifier;
+    startHold(t.clientX, t.clientY, true);
+  }, { passive: false });
+
+  window.addEventListener("touchmove", function (e) {
+    if (!holding || touchId === null) return;
+    e.preventDefault();
+    var t = findTouch(e.changedTouches);
+    if (t) checkMove(t.clientX, t.clientY);
+  }, { passive: false });
+
+  function touchEnded(e) {
+    if (holding && touchId !== null && findTouch(e.changedTouches)) stopHold("released");
+  }
+  window.addEventListener("touchend", touchEnded);
+  window.addEventListener("touchcancel", touchEnded);
+
+  // --- Mouse and pen: Pointer Events (touch pointers are handled above).
+  circle.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch" || holding) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    pointerId = e.pointerId;
+    startHold(e.clientX, e.clientY, false);
+  });
+
+  window.addEventListener("pointermove", function (e) {
+    if (holding && e.pointerId === pointerId) checkMove(e.clientX, e.clientY);
+  });
+
+  function pointerEnded(e) {
+    if (holding && e.pointerId === pointerId) stopHold("released");
+  }
+  window.addEventListener("pointerup", pointerEnded);
+  window.addEventListener("pointercancel", pointerEnded);
+
+  window.addEventListener("blur", function () { stopHold("cancel"); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stopHold("cancel"); });
+  window.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  renderBest(false);
+})();
+</script>
+</body>
+</html>
